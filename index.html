@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlueBank - Extrato Financeiro</title>
+
+<style>
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+background: #eef3fa;
+color: #172b4d;
+padding: 25px;
+}
+
+.container {
+max-width: 1000px;
+margin: auto;
+}
+
+header {
+background: linear-gradient(135deg, #061b3a, #0756a5);
+color: white;
+padding: 30px;
+border-radius: 18px;
+margin-bottom: 25px;
+}
+
+header h1 {
+font-size: 28px;
+}
+
+header p {
+color: #c8ddf7;
+margin-top: 5px;
+}
+
+.cards {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 15px;
+margin-bottom: 25px;
+}
+
+.card {
+background: white;
+padding: 22px;
+border-radius: 15px;
+box-shadow: 0 4px 15px #00000008;
+}
+
+.card p {
+color: #718096;
+font-size: 14px;
+}
+
+.card h2 {
+margin-top: 12px;
+font-size: 23px;
+}
+
+.balance {
+background: linear-gradient(135deg, #07346b, #0879d1);
+color: white;
+}
+
+.balance p {
+color: #cce5ff;
+}
+
+.balance h2 {
+color: white;
+}
+
+.content {
+display: grid;
+grid-template-columns: 1fr 1.4fr;
+gap: 20px;
+}
+
+.section {
+background: white;
+padding: 23px;
+border-radius: 16px;
+box-shadow: 0 4px 15px #00000008;
+}
+
+.section h3 {
+margin-bottom: 20px;
+color: #082b57;
+}
+
+label {
+display: block;
+font-size: 13px;
+margin-bottom: 7px;
+color: #52647c;
+}
+
+input, select {
+width: 100%;
+padding: 12px;
+border: 1px solid #dce5f0;
+border-radius: 9px;
+margin-bottom: 15px;
+outline: none;
+font-size: 14px;
+background: #f8faff;
+}
+
+input:focus, select:focus {
+border-color: #0879d1;
+}
+
+button {
+border: none;
+cursor: pointer;
+border-radius: 9px;
+padding: 13px;
+font-weight: bold;
+}
+
+.add-btn {
+width: 100%;
+background: #0868bd;
+color: white;
+transition: .2s;
+}
+
+.add-btn:hover {
+background: #034b91;
+}
+
+.transaction {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+padding: 15px 0;
+border-bottom: 1px solid #edf1f6;
+}
+
+.transaction:last-child {
+border-bottom: none;
+}
+
+.transaction strong {
+display: block;
+font-size: 14px;
+}
+
+.transaction small {
+color: #8794a8;
+}
+
+.income {
+color: #159b65;
+font-weight: bold;
+}
+
+.expense {
+color: #e05252;
+font-weight: bold;
+}
+
+.delete {
+background: #fff0f0;
+color: #dc4545;
+padding: 7px 10px;
+margin-left: 5px;
+}
+
+.empty {
+text-align: center;
+color: #8794a8;
+padding: 30px 0;
+}
+
+@media(max-width: 700px) {
+body {
+padding: 15px;
+}
+
+.cards {
+grid-template-columns: 1fr;
+}
+
+.content {
+grid-template-columns: 1fr;
+}
+
+header h1 {
+font-size: 23px;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<h1>💳 BlueBank</h1>
+<p>Seu controle financeiro pessoal</p>
+</header>
+
+<div class="cards">
+
+<div class="card balance">
+<p>Saldo disponível</p>
+<h2 id="balance">R$ 0,00</h2>
+</div>
+
+<div class="card">
+<p>Total de entradas</p>
+<h2 class="income" id="income">R$ 0,00</h2>
+</div>
+
+<div class="card">
+<p>Total de saídas</p>
+<h2 class="expense" id="expense">R$ 0,00</h2>
+</div>
+
+</div>
+
+<div class="content">
+
+<div class="section">
+<h3>Nova movimentação</h3>
+
+<label>Descrição</label>
+<input id="description" type="text"
+placeholder="Ex: Salário, alimentação...">
+
+<label>Valor (R$)</label>
+<input id="amount" type="number"
+placeholder="0,00" min="0.01" step="0.01">
+
+<label>Tipo de movimentação</label>
+<select id="type">
+<option value="income">Entrada (+)</option>
+<option value="expense">Saída (-)</option>
+</select>
+
+<label>Data</label>
+<input id="date" type="date">
+
+<button class="add-btn" onclick="addTransaction()">
++ Adicionar movimentação
+</button>
+</div>
+
+<div class="section">
+<h3>Histórico financeiro</h3>
+<div id="history">
+<div class="empty">
+Nenhuma movimentação registrada.
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+let transactions = JSON.parse(
+localStorage.getItem("bluebank_transactions") || "[]"
+);
+
+const money = value => value.toLocaleString("pt-BR", {
+style: "currency",
+currency: "BRL"
+});
+
+function save() {
+localStorage.setItem(
+"bluebank_transactions",
+JSON.stringify(transactions)
+);
+}
+
+function addTransaction() {
+
+const description = document.getElementById("description").value.trim();
+const amount = Number(document.getElementById("amount").value);
+const type = document.getElementById("type").value;
+const date = document.getElementById("date").value;
+
+if (!description || !Number.isFinite(amount) || amount <= 0 || !date) {
+alert("Preencha todos os campos corretamente!");
+return;
+}
+
+transactions.push({
+id: crypto.randomUUID(),
+description,
+amount,
+type,
+date
+});
+
+save();
+update();
+
+document.getElementById("description").value = "";
+document.getElementById("amount").value = "";
+}
+
+function deleteTransaction(id) {
+if (!confirm("Deseja excluir esta movimentação?")) return;
+
+transactions = transactions.filter(item => item.id !== id);
+
+save();
+update();
+}
+
+function update() {
+
+let totalIncome = 0;
+let totalExpense = 0;
+
+transactions.forEach(item => {
+if (item.type === "income") {
+totalIncome += item.amount;
+} else {
+totalExpense += item.amount;
+}
+});
+
+document.getElementById("balance").textContent =
+money(totalIncome - totalExpense);
+
+document.getElementById("income").textContent =
+money(totalIncome);
+
+document.getElementById("expense").textContent =
+money(totalExpense);
+
+const history = document.getElementById("history");
+
+if (transactions.length === 0) {
+history.innerHTML =
+'<div class="empty">Nenhuma movimentação registrada.</div>';
+return;
+}
+
+history.innerHTML = "";
+
+[...transactions]
+.sort((a, b) => b.date.localeCompare(a.date))
+.forEach(item => {
+
+const isIncome = item.type === "income";
+
+const div = document.createElement("div");
+div.className = "transaction";
+
+const info = document.createElement("div");
+
+const title = document.createElement("strong");
+title.textContent = item.description;
+
+const date = document.createElement("small");
+date.textContent = new Date(item.date + "T12:00:00")
+.toLocaleDateString("pt-BR");
+
+info.append(title, date);
+
+const right = document.createElement("div");
+
+const value = document.createElement("span");
+value.className = isIncome ? "income" : "expense";
+value.textContent =
+(isIncome ? "+ " : "- ") + money(item.amount);
+
+const del = document.createElement("button");
+del.className = "delete";
+del.textContent = "✕";
+del.title = "Excluir movimentação";
+del.setAttribute("aria-label", "Excluir " + item.description);
+del.addEventListener("click", () => deleteTransaction(item.id));
+
+right.append(value, del);
+div.append(info, right);
+history.appendChild(div);
+});
+}
+
+document.getElementById("date").value =
+new Date().toLocaleDateString("en-CA");
+
+update();
+
+</script>
+
+</body>
+</html>
